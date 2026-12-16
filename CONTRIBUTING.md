@@ -29,7 +29,7 @@ Then add an entry to the root `index.json`.
 - **Full names in code.** Variables, parameters, fields and functions use full
   words: `config`, `position`, `tokens`, `byteOffset`, never `c`, `pos`, `toks`,
   `at`. Loop counters say what they count (`row`, `layer`). See
-  `.claude/skills/full-names/SKILL.md`.
+  `.claude/skills/code-review/SKILL.md`.
 
 ## Check it locally
 
