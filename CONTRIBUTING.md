@@ -26,6 +26,10 @@ Then add an entry to the root `index.json`.
   mentioned in the package README.
 - **Small and focused.** One clear concern per package.
 - **Naming.** Lowercase, short, descriptive directory name (`mathx`, `geo`).
+- **Full names in code.** Variables, parameters, fields and functions use full
+  words: `config`, `position`, `tokens`, `byteOffset`, never `c`, `pos`, `toks`,
+  `at`. Loop counters say what they count (`row`, `layer`). See
+  `.claude/skills/full-names/SKILL.md`.
 
 ## Check it locally
 

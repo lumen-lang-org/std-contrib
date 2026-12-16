@@ -1,9 +1,13 @@
 # tiny-llm
 
-A small Llama-style language model in about 350 lines of Lumen, no
-dependencies. It loads a
-checkpoint, runs the transformer one token at a time, and writes the story it
-generates.
+A small Llama-style language model in one file of Lumen, no dependencies. It
+loads a checkpoint, runs the transformer one token at a time, and writes the
+story it generates.
+
+`tiny-llm.ts` is written to be read as a tutorial: top to bottom, every part
+explains what it does and why before the code that does it, and every name is
+spelled out in full (`queryWeights`, `keyValueHeadCount`, `position`), never
+`wq`, `kvHeads` or `pos`.
 
 ```sh
 cd packages/tiny-llm
@@ -52,15 +56,15 @@ lumen test tiny-llm.ts
 ```ts
 import { readConfig, readWeights, readTokenizer, generate } from "./tiny-llm.ts";
 
-const model = Buffer.from(fs.readFileSync("stories260K.bin"));
-const config = readConfig(model);
-const weights = readWeights(model, config);
-const tokenizer = readTokenizer("tok512.bin", config.vocab);
+const modelBytes = Buffer.from(fs.readFileSync("stories260K.bin"));
+const config = readConfig(modelBytes);
+const weights = readWeights(modelBytes, config);
+const tokenizer = readTokenizer("tok512.bin", config.vocabularySize);
 generate(config, weights, tokenizer, "Once upon a time", 200, 0.0);
 ```
 
-`encode`, `decode`, `matmul`, `rmsnorm`, `rope`, `attention`, `swiglu` and
-`sample` are exported too.
+`encode`, `decode`, `multiplyMatrixByVector`, `rmsNormalize`, `rotatePairs`,
+`attention`, `swiGlu` and `sampleToken` are exported too.
 
 ## What is in it
 
@@ -68,11 +72,11 @@ generate(config, weights, tokenizer, "Once upon a time", 200, 0.0);
 | --- | --- | --- |
 | Loading | `readConfig`, `readWeights` | A 28-byte header of seven `int32`s read with `Buffer.readInt32LE`, then each weight matrix as a `Float32Array` straight from the bytes |
 | Tokenizer | `encode`, `decode` | Byte-pair encoding: start from characters, keep merging the pair the vocabulary scores highest |
-| Normalization | `rmsnorm` | Scale the vector to unit root-mean-square, then by learned weights |
-| Position | `rope` | Rotary embeddings: rotate each pair of values by an angle that depends on the position |
+| Normalization | `rmsNormalize` | Scale the vector to unit root-mean-square, then by learned weights |
+| Position | `rotatePairs` | Rotary embeddings: rotate each pair of values by an angle that depends on the position |
 | Attention | `attention` | Each query head scores every earlier position's key, softmaxes, and mixes their values. Heads share key/value heads in pairs (grouped-query attention) |
-| Feed-forward | `swiglu` | `silu(W1 x) * (W3 x)`, then `W2` |
-| Sampling | `sample` | Argmax at temperature 0; otherwise draw from `softmax(logits / T)` |
+| Feed-forward | `swiGlu` | `silu(gate x) * (up x)`, then `down` |
+| Sampling | `sampleToken` | Argmax at temperature 0; otherwise draw from `softmax(logits / T)` |
 
 ## Written for immutable arrays
 
@@ -80,26 +84,28 @@ Lumen arrays are immutable: there is no `x[i] = v`. So nothing here updates a
 vector in place. Every step builds its result:
 
 ```ts
-let out: number[] = [];
-for (let i = 0; i < d; i++) {
-  // ... dot product into s
-  out = [...out, s];
+let result: number[] = [];
+for (let index = 0; index < vector.length; index++) {
+  result = [...result, first[index] + second[index]];
 }
 ```
 
-The compiler recognizes `out = [...out, v]` on a local and turns it into an
+The compiler recognizes `result = [...result, value]` on a local and turns it into an
 append to a growable list (spec 365), so this costs what a push would. The
 key/value cache is the same idea: one flat list for the run, extended once per
 layer per token, with entry `(position, layer)` at a computed offset.
 
 ## Fast where it matters
 
-The weights are `Float32Array`s, and `matmul` multiplies each row with
+The weights are `Float32Array`s, and `multiplyMatrixByVector` multiplies each row with
 `Math.dot`, the rows split across every core with `Worker.map`:
 
 ```ts
-const xf = Float32Array.from(x);
-return Worker.map(d, (i: int) => Math.dot(w.subarray(base + i * n, base + i * n + n), xf));
+const vectorAsFloats = Float32Array.from(vector);
+return Worker.map(rows, (row: int) => {
+  const rowStart = matrixStart + row * columns;
+  return Math.dot(matrix.subarray(rowStart, rowStart + columns), vectorAsFloats);
+});
 ```
 
 `Math.dot` adds in single precision with vector instructions, in whatever
