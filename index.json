@@ -179,6 +179,12 @@
       "version": "0.1.0",
       "summary": "Raw-mode terminal input, key decoding, terminal size, and ANSI cursor/screen control via a C shim (community).",
       "path": "packages/tty"
+    },
+    {
+      "name": "tiny-llm",
+      "version": "0.1.0",
+      "summary": "A small Llama-style language model: llama2.c checkpoints, BPE tokenizer, forward pass and sampling, rows split across cores with Worker.map.",
+      "path": "packages/tiny-llm"
     }
   ]
 }

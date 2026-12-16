@@ -53,6 +53,7 @@ them — so nothing here locks the project into a single source monorepo.
 | [`mail`](packages/mail) | Sending mail — one `Mailer` interface, Resend and SendGrid behind it, one HTML shell |
 | [`tty`](packages/tty) | Raw-mode terminal input, key decoding, terminal size, ANSI cursor/screen control via a C shim (community) |
 | [`agents`](packages/agents) | Agents, prompts, models, MCP links and sub-agents as database rows — run and reconfigured over HTTP without a restart |
+| [`tiny-llm`](packages/tiny-llm) | A small Llama-style language model in one file — loads llama2.c checkpoints, writes TinyStories, uses every core |
 
 ## Using a package
 
